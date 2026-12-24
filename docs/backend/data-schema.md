@@ -1,6 +1,6 @@
 # Database Schema (V1)
 
-> Back to [Backend Overview](./README.md) · Related: [Adapters & External Sync](./adapters.md) · [Stack Decisions](./stack-decisions.md)
+> [Docs Home](../README.md) · [Backend Overview](./overview.md) · [Frontend Overview](../frontend/overview.md) · [Stack Decisions](./stack-decisions.md) · **Database Schema (V1)** · [Adapters & External Sync](./adapters.md)
 
 **Amogelang** uses a single multi-tenant PostgreSQL database with **Row-Level Security (RLS)**:
 
@@ -189,7 +189,7 @@ CREATE INDEX knowledge_chunks_embedding_idx
 -- 5. Calendar Connections, Availability & Bookings
 -- ============================================================================
 -- Push webhook lookup uses resolve_calendar_watch_tenant().
--- See docs/adapters.md for how watch_* and sync_token work.
+-- See docs/backend/adapters.md for how watch_* and sync_token work.
 CREATE TABLE tenant_calendar_connections (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id          uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -363,7 +363,7 @@ $$;
 
 ### Auth & Secrets
 
-- **Admin portal sessions:** HTTP-only, `Secure`, `SameSite=Lax` session cookies backed by Redis (served on the same domain via Caddy), avoiding `localStorage` tokens and allowing immediate revocation if a member is disabled or a tenant is paused. Passwords are hashed with **Argon2id**.
+- **Admin portal sessions:** HTTP-only, `Secure`, `SameSite=Lax` session cookies backed by Redis (served on the same domain via Caddy — see [Frontend Overview](../frontend/overview.md#2-routing-hosting--auth-boundary)), avoiding `localStorage` tokens and allowing immediate revocation if a member is disabled or a tenant is paused. Passwords are hashed with **Argon2id**.
 - **At-rest secret encryption:** `tenant_channels.credentials_encrypted` and `tenant_calendar_connections.tokens_encrypted` are app-level encrypted using **AES-256-GCM** with an encryption key loaded from env vars (not Postgres-level `pgcrypto`), decrypted only in the service/worker layer right before calling an adapter. Prefixing ciphertexts with a version tag (e.g., `v1:`) enables future key rotation without breaking existing rows.
 
 ### Hybrid RAG & `pgvector`

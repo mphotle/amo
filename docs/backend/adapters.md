@@ -1,6 +1,6 @@
 # Adapters & External Sync
 
-> Back to [Backend Overview](./README.md) · Related: [Database Schema (V1)](./data-schema.md) · [Stack Decisions](./stack-decisions.md)
+> [Docs Home](../README.md) · [Backend Overview](./overview.md) · [Frontend Overview](../frontend/overview.md) · [Stack Decisions](./stack-decisions.md) · [Database Schema (V1)](./data-schema.md) · **Adapters & External Sync**
 
 **Amogelang** isolates every external messaging channel and calendar provider behind two contracts: **`ChannelAdapter`** and **`CalendarAdapter`**. Core services, BullMQ workers, and the AI Orchestrator talk strictly to these contracts, never to Meta's or Google's SDKs directly.
 
@@ -57,8 +57,8 @@ flowchart TB
 * **Raw body for HMAC verification:** Meta signs webhooks using the raw HTTP payload bytes. Keep raw body parsing enabled on webhook routes so `verifySignature` inspects unmodified bytes. *(Meta Cloud API signs with the platform's global App Secret, which runs before `resolve_channel_tenant()`.)*
 * **Ignore non-message events cleanly:** Delivery receipts, read statuses, and typing callbacks hit the same webhook URL. Return an empty list from `parseInbound` so the controller responds `200 OK` without enqueueing empty jobs.
 * **Webhook idempotency:** Map Meta's `wamid` to `externalMessageId`. PostgreSQL enforces `UNIQUE (tenant_id, external_message_id)` on `messages`, allowing workers to drop duplicate retries safely.
-* **24-hour customer service window (CSW):** Meta only allows free-form outbound replies within 24 hours of the customer's last inbound message. Before sending a business-initiated reply (such as from the human-takeover reply box), check `conversations.last_customer_message_at`. Outside the window, a pre-approved WhatsApp template is required.
-* **Username-only users (`BSUID`):** WhatsApp users who hide their phone number arrive with a Business-Scoped User ID instead of a phone number. Store whichever identifier arrives in `customer_identities.external_identifier`, and never assume it is always a dialable number when generating optional `wa.me/` links.
+* **24-hour customer service window (CSW):** Meta only allows free-form outbound replies within 24 hours of the customer's last inbound message. Before sending a business-initiated reply (such as from the [human-takeover reply box](../frontend/overview.md#3-v1-screen-map-login--3-screens)), check `conversations.last_customer_message_at`. Outside the window, a pre-approved WhatsApp template is required.
+* **Username-only users (`BSUID`):** WhatsApp users who hide their phone number arrive with a Business-Scoped User ID instead of a phone number. Store whichever identifier arrives in `customer_identities.external_identifier`, and never assume it is always a dialable number when generating optional `wa.me/` links in the UI.
 
 ### `EmailAdapter` (Future - Design Hooks)
 

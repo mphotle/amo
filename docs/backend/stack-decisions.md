@@ -1,6 +1,6 @@
 # Stack Decisions
 
-> Back to [Backend Overview](./README.md) · Related: [Database Schema (V1)](./data-schema.md) · [Adapters & External Sync](./adapters.md)
+> [Docs Home](../README.md) · [Backend Overview](./overview.md) · [Frontend Overview](../frontend/overview.md) · **Stack Decisions** · [Database Schema (V1)](./data-schema.md) · [Adapters & External Sync](./adapters.md)
 
 This page records **why** we picked each backend technology for **Amogelang**, what alternatives we ruled out, and the guardrails we agreed on to keep the codebase clean for both builders.
 
@@ -94,7 +94,7 @@ TypeScript interfaces vanish at runtime, so webhook payloads, admin API requests
 
 ### Why Zod (`nestjs-zod`) Won (Validation Layer)
 
-- **Single source of truth:** Define each schema once to drive NestJS request validation pipes, webhook parsing, env validation, inferred TypeScript types (`z.infer`), and Vercel AI SDK tool parameter definitions.
+- **Single source of truth:** Define each schema once to drive NestJS request validation pipes, webhook parsing, env validation, inferred TypeScript types (`z.infer`), Vercel AI SDK tool parameter definitions, and shared form validation in the [Admin Portal](../frontend/overview.md#4-shared-contracts-forms--state-rules).
 
 ### Alternative Ruled Out
 
@@ -110,7 +110,7 @@ Development starts on **Hugging Face** (`@ai-sdk/huggingface`) for fast, low-fri
 
 ### Why Docker Compose on a Single VPS Won
 
-- **Right-sized for MVP:** Runs our entire stack (NestJS API, BullMQ worker, PostgreSQL (`pgvector`), Redis, and Caddy for automatic HTTPS) from one declarative `docker-compose.yml` file.
+- **Right-sized for MVP:** Runs our entire stack (NestJS API, BullMQ worker, PostgreSQL (`pgvector`), Redis, and Caddy for automatic HTTPS and [admin SPA serving](../frontend/overview.md#2-routing-hosting--auth-boundary)) from one declarative `docker-compose.yml` file.
 - **Private internal networking & persistence:** Services talk over an internal Compose network (database and Redis stay unexposed to the public internet), with named volumes preserving PostgreSQL data across container restarts.
 - **One-command parity:** Both builders run the same multi-container layout locally that runs in production on a single host.
 
