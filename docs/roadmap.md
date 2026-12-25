@@ -8,11 +8,11 @@ This is a lightweight milestone map for building **Amogelang** V1 with two build
 
 ## 1. Repo Layout
 
-`docs/roadmap.md` sits beside `docs/README.md` because it covers backend, frontend, and infrastructure.
+`docs/roadmap.md` sits beside `docs/README.md` because it covers backend, frontend, and infrastructure. Only add folders when the milestone actually needs them.
 
 ```text
 amo/
-├── README.md                     # Add in M0: short intro + local setup
+├── README.md                     # Optional: short intro + local setup
 ├── docs/
 │   ├── README.md
 │   ├── roadmap.md                # This file
@@ -24,13 +24,13 @@ amo/
 │   │   └── adapters.md
 │   └── frontend/
 │       └── overview.md
+├── docker-compose.yml            # M0: Postgres (pgvector) + Redis only; expand for prod in M4
 ├── apps/
-│   ├── api/                      # Add in M0: NestJS API + BullMQ worker + Drizzle
-│   └── web/                      # Add in M0: React + Vite + Tailwind + Zod
-├── seeds/                        # Add in M1: tenant FAQ Markdown files
-├── docker-compose.yml            # Add in M0: Postgres (pgvector), Redis, api, worker, Caddy
+│   ├── api/                      # M0: NestJS API + Drizzle (drizzle/ migrations) + in-process BullMQ in M1
+│   └── web/                      # M3: React + Vite + Tailwind + Zod
+├── seeds/                        # M1: tenant FAQ Markdown files
 └── caddy/
-    └── Caddyfile                 # Add in M0: mount the directory, not the single file
+    └── Caddyfile                 # M4: mount the directory, not the single file
 ```
 
 ---
@@ -39,10 +39,10 @@ amo/
 
 No sprints, story points, or time estimates. Keep everything inside GitHub.
 
-* **Repo ownership:** Stay on the personal account for now; transfer to a shared GitHub Org later if needed (history, issues, and PRs move over cleanly).
-* **Tracking:** 5 Milestones (`M0` to `M4`), 1 board (`Todo`, `In Progress`, `In Review`, `Done`), and 5 labels (`area:ai`, `area:web`, `area:core-cal`, `area:msg`, `area:infra`).
-* **On-demand issues:** Neither of us pre-creates tickets upfront. Whoever grabs a bullet below opens the issue, assigns themselves, and pings if it blocks the other person.
-* **Weekly sync:** One 15-minute(or less) call or voice note: what moved to Done, what is next, and any blockers.
+- **Repo ownership:** Stay on the personal account for now; transfer to a shared GitHub Org later if needed (history, issues, and PRs move over cleanly).
+- **Tracking:** 5 Milestones (`M0` to `M4`), 1 board (`Todo`, `In Progress`, `In Review`, `Done`), and 5 labels (`area:ai`, `area:web`, `area:core-cal`, `area:msg`, `area:infra`).
+- **On-demand issues:** Neither of us pre-creates tickets upfront. Whoever grabs a bullet below opens the issue, assigns themselves, and pings if it blocks the other person.
+- **Weekly sync:** One 15-minute (or less) call or voice note: what moved to Done, what is next, and any blockers.
 
 ### Git Workflow (Direct Push + Heads-Up PRs)
 
@@ -62,6 +62,7 @@ Turn on branch protection once a paying pilot goes live.
 **Done when:**
 - [ ] Concrete, testable outcome
 ```
+
 ---
 
 ## 3. Equal 50/50 Split (AI & Frontend)
@@ -79,7 +80,7 @@ AI and Frontend are split evenly by feature so we stay out of the same files. Ev
 
 ```mermaid
 flowchart LR
-    M0["M0<br/>Walking Skeleton"]
+    M0["M0<br/>Thin Vertical Slice"]
     M1["M1<br/>Parallel Core"]
     M2["M2<br/>E2E Booking Loop"]
     M3["M3<br/>Admin Portal V1"]
@@ -88,51 +89,53 @@ flowchart LR
     M0 --> M1 --> M2 --> M3 --> M4
 ```
 
-### M0: Walking Skeleton
+### M0: Thin Vertical Slice
 
-Goal: Both laptops run the same empty stack locally, docs links work, and shared contracts are locked.
+Goal: Get Postgres, Redis, NestJS, multi-tenant RLS, and thin adapter stubs running natively on both laptops.
 
-* `[area:infra]` Scaffold `apps/api`, `apps/web`, `seeds/`, and `.env.example`.
-* `[area:infra]` Add `docker-compose.yml` (PostgreSQL with pgvector, Redis, `api`, `worker`, Caddy) and `caddy/Caddyfile` (`/api/*` proxy, `/assets/*` 404, SPA fallback).
-* `[area:infra]` Bootstrap NestJS (`0.0.0.0`, Zod validation, `200 OK` health check) and a basic CI build/typecheck workflow on push.
-* `[area:core-cal]` Set up Drizzle, initial `tenants` migration, and `withTenant()` RLS helper.
-* `[area:core-cal]` Lock `ChannelAdapter`, `CalendarAdapter`, base Zod schemas, and the AES-256-GCM encryption helper spec.
+- `[area:infra]` Add `docker-compose.yml` with only PostgreSQL (`pgvector`) and Redis, plus `.env.example`.
+- `[area:infra]` Bootstrap `apps/api` running natively (NestJS, Zod validation, `GET /health` returning `200 OK`).
+- `[area:core-cal]` Set up Drizzle (`apps/api/drizzle/`), initial `tenants` migration, and minimal `withTenant()` RLS wrapper.
+- `[area:core-cal]` Define thin `ChannelAdapter` and `CalendarAdapter` interfaces (method signatures needed to unblock `M1`).
 
 ### M1: Parallel Core Build
 
-Goal: Core database, external adapters, async queue, and starter AI pieces work independently (details in `docs/backend/`).
+Goal: Core database, external adapters, webhook queue (inside the API process), and starter AI pieces work independently (details in `docs/backend/`).
 
-* `[area:core-cal]` Remaining schema migrations, RLS policies, non-owner DB role, and `SECURITY DEFINER` lookups (per [data-schema.md](./backend/data-schema.md)).
-* `[area:core-cal]` `GoogleCalendarAdapter` basics and `AvailabilityService` (per [adapters.md](./backend/adapters.md)).
-* `[area:msg]` `WhatsAppAdapter` connected to Meta's free sandbox test number (via HTTPS tunnel) plus BullMQ webhook ingestion worker.
-* `[area:ai]` Starter AI runner (Lane A) and dev-managed FAQ seed script (Lane B).
+- `[area:infra]` Add minimal GitHub Actions build and typecheck workflow on push.
+- `[area:core-cal]` Remaining Drizzle migrations, RLS policies, non-owner DB role, and `SECURITY DEFINER` lookups (per [data-schema.md](./backend/data-schema.md)).
+- `[area:core-cal]` `GoogleCalendarAdapter` basics (using env vars or a token helper stub for test accounts) and `AvailabilityService` (per [adapters.md](./backend/adapters.md)).
+- `[area:msg]` `WhatsAppAdapter` connected to Meta's free sandbox test number (via HTTPS tunnel) plus BullMQ webhook ingestion running inside the NestJS API process.
+- `[area:ai]` Starter AI runner (Lane A) and `seeds/` folder with dev-managed FAQ seed script (Lane B).
 
 ### M2: First End-to-End Booking Loop
 
 Goal: First real WhatsApp-to-Google-Calendar booking working on our own phones. We will break down tasks right before starting.
 
-* Wire AI deterministic tools, human handoff, pgvector RAG, and prompt guardrails (50/50 split).
-* Add Google Calendar two-way push sync, conflict rules, and watch renewals.
+- Wire AI deterministic tools, human handoff, pgvector RAG, and prompt guardrails (50/50 split).
+- Add Google Calendar two-way push sync, conflict rules, and watch renewals.
 
 ### M3: Thin Admin Portal (Login + 3 Screens)
 
 Goal: Owners can log in, configure hours and services, view bookings, and take over WhatsApp chats (per [frontend/overview.md](./frontend/overview.md)).
 
-* Redis session cookie auth and admin REST endpoints.
-* React + Vite + Tailwind + Zod UI (`Login`, `Availability Settings`, `Catalog Editor`, `Bookings Table` + `Transcript Drawer`) split 50/50.
+- Scaffold `apps/web` (React + Vite + Tailwind + Zod) with Vite's dev proxy mirroring `/api/*`.
+- Redis session cookie auth, admin REST endpoints, and AES-256-GCM encryption for stored tenant tokens.
+- UI screens (`Login`, `Availability Settings`, `Catalog Editor`, `Bookings Table` + `Transcript Drawer`) split 50/50.
 
 ### M4: Pre-Prod & Pilot Readiness
 
-Goal: Harden and deploy V1 on a single VPS for the first real pilot business.
+Goal: Package, harden, and deploy V1 on a single VPS for the first real pilot business.
 
-* Write `docs/pre-prod-checklist.md` (prod LLM/embedding swap, FAQ checks, encryption keys, retention purge, Meta/Google prod setup).
-* Deploy via Docker Compose + Caddy HTTPS, verify DB backups/restore, and enable branch protection.
+- Write `docs/pre-prod-checklist.md` (prod LLM/embedding swap, FAQ checks, encryption key rotation, retention purge, Meta/Google prod setup).
+- Add Dockerfile for `api` (split out a separate `worker` container only if needed), `caddy/Caddyfile` (`/api/*` proxy, `/assets/*` 404, SPA fallback), and full production `docker-compose.yml`.
+- Deploy via Docker Compose + Caddy HTTPS, verify DB backups/restore, and enable branch protection.
 
 ---
 
 ## 5. Out of Scope for V1
 
-* Voice calls, web chat, email, and Outlook adapters.
-* Admin UI for `knowledge_chunks` (FAQs stay dev-managed in `seeds/`).
-* Custom calendar grid, WebSockets, white-label theming, and team management UI.
-* Live inventory, payments/deposits, and regulated advisory verticals.
+- Voice calls, web chat, email, and Outlook adapters.
+- Admin UI for `knowledge_chunks` (FAQs stay dev-managed in `seeds/`).
+- Custom calendar grid, WebSockets, white-label theming, and team management UI.
+- Live inventory, payments/deposits, and regulated advisory verticals.
